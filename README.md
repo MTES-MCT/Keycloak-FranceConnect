@@ -11,6 +11,7 @@
     - [France Connect](#france-connect)
       - [Prérequis](#prérequis)
       - [Configuration](#configuration)
+      - [Scopes à la demande](#scopes-à-la-demande)
       - [Mappers](#mappers)
       - [Reconciliation](#reconciliation)
       - [Particularités de FranceConnect+](#particularités-de-franceconnect)
@@ -104,6 +105,16 @@ L'alias configuré par défaut (`france-connect-particulier`) est utilisé par l
 Vous trouverez également l'url de redirection qu'il faudra enregistrer sur le portail Partenaire de France Connect :
 * endpoint : `https://<keycloak-url>/auth/realms/<realm>/broker/franceconnect-particulier/endpoint` 
 * logout : `https://<keycloak-url>/auth/realms/<realm>/broker/franceconnect-particulier/endpoint/logout_response`
+
+#### Scopes à la demande
+
+Les scopes par défaut partent à chaque connexion. Pour ne demander certaines données qu'à un moment précis du parcours, par exemple celles d'API Particulier :
+
+1. Créez un client scope Keycloak (par exemple `das-student`) en laissant son type à `None`, puis rattachez-le en `Optional` aux seuls clients autorisés, depuis l'onglet `Client scopes` de chaque client. Avec un autre type, Keycloak le rattacherait aussi à tous les clients créés ensuite.
+2. Dans la configuration du fournisseur d'identité, renseignez `Client scope déclencheur` avec le nom de ce client scope, et `Scopes à la demande` avec les scopes FranceConnect à ajouter, séparés par des espaces.
+3. Côté application, ajoutez le client scope au paramètre `scope` de la demande d'autorisation, avec `kc_idp_hint` pour passer par FranceConnect et `prompt=login` si l'utilisateur est déjà connecté : `scope=openid das-student&kc_idp_hint=franceconnect-particulier&prompt=login`.
+
+Un client auquel le client scope n'est pas rattaché ne peut pas obtenir les scopes à la demande. Sans cette configuration, seuls les scopes par défaut sont envoyés.
 
 #### Mappers
 

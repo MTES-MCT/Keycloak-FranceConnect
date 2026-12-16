@@ -63,6 +63,12 @@ final class FranceConnectIdentityProvider
     authenticationSession.setClientNote(BROKER_NONCE_PARAM, nonce);
     uriBuilder.replaceQueryParam(OIDCLoginProtocol.NONCE_PARAM, nonce);
 
+    config
+        .getScopesWithOnDemandOnes(
+            authenticationSession.getClientNote(OAuth2Constants.SCOPE),
+            authenticationSession.getClient())
+        .ifPresent(scopes -> uriBuilder.replaceQueryParam(OAuth2Constants.SCOPE, scopes));
+
     logger.debugv("FC Authorization Url: {0}", uriBuilder.build().toString());
 
     return uriBuilder;

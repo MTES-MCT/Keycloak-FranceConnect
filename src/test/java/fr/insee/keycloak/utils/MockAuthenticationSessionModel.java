@@ -10,12 +10,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+import static org.mockito.Mockito.mock;
+
 /**
  * Creates a fake implementation of AuthenticationSessionModel with clientNotes map
  */
 public final class MockAuthenticationSessionModel implements AuthenticationSessionModel {
 
   private final Map<String, String> clientNotes = new HashMap<>();
+  private final ClientModel client = mock(ClientModel.class);
 
   @Override
   public String getTabId() {
@@ -164,7 +167,7 @@ public final class MockAuthenticationSessionModel implements AuthenticationSessi
 
   @Override
   public ClientModel getClient() {
-    return null;
+    return client;
   }
 
   @Override
