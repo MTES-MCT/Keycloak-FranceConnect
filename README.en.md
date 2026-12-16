@@ -9,6 +9,7 @@
     - [France Connect](#france-connect)
       - [Requirements](#requirements)
       - [Configuration](#configuration)
+        - [On-demand scopes](#on-demand-scopes)
         - [Mappers](#mappers)
     - [ProConnect (AgentConnect)](#proconnect-agentconnect)
       - [Requirements](#requirements-1)
@@ -92,6 +93,16 @@ The configured alias (`france-connect-particulier`) is used by `fc-ac-theme` the
 You will also find the redirect uri you will need to enter on the France Connect partner portal:
 * endpoint: `https://<keycloak-url>/auth/realms/<realm>/broker/franceconnect-particulier/endpoint` 
 * logout: `https://<keycloak-url>/auth/realms/<realm>/broker/franceconnect-particulier/endpoint/logout_response`
+
+#### On-demand scopes
+
+Default scopes are sent on every login. To request some data only at a given step of the user journey, for example API Particulier data:
+
+1. Create a Keycloak client scope (for example `das-student`) and leave its type to `None`, then attach it as `Optional` to the allowed clients only, from the `Client scopes` tab of each client. With any other type, Keycloak would also attach it to every client created later.
+2. In the identity provider configuration, set `Client scope déclencheur` to the name of this client scope, and `Scopes à la demande` to the FranceConnect scopes to add, separated by spaces.
+3. In the application, add the client scope to the `scope` parameter of the authorization request, with `kc_idp_hint` to go through FranceConnect and `prompt=login` if the user is already logged in: `scope=openid das-student&kc_idp_hint=franceconnect-particulier&prompt=login`.
+
+A client that does not have the client scope attached cannot obtain the on-demand scopes. Without this configuration, only the default scopes are sent.
 
 #### Mappers
 

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayNameGenerator.ReplaceUnderscores;
 import org.keycloak.broker.provider.IdentityBrokerException;
 import org.keycloak.connections.httpclient.HttpClientProvider;
 import org.keycloak.crypto.KeyWrapper;
+import org.keycloak.models.ClientScopeModel;
 import org.keycloak.models.KeyManager;
 import org.keycloak.models.KeycloakContext;
 import org.keycloak.models.KeycloakSession;
@@ -19,6 +20,8 @@ import org.mockito.Mockito;
 import jakarta.ws.rs.core.HttpHeaders;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.logging.Handler;
@@ -107,6 +110,59 @@ class FranceConnectIdentityProviderTest {
 
       assertThat(authorizationUrl.toString()).startsWith(config.getAuthorizationUrl());
       assertThat(queryParams).hasEntrySatisfying("nonce", value -> assertThat(value).hasSize(64));
+    }
+
+    @Test
+    void should_send_on_demand_scopes_when_the_client_requests_the_triggering_client_scope() {
+      givenOnDemandScopes();
+
+      assertThat(scopeSentToFranceConnect("openid das-student", "das-student"))
+          .isEqualTo("openid given_name mesri_identite mesri_admissions");
+    }
+
+    @Test
+    void should_send_default_scopes_only_when_the_client_does_not_request_the_triggering_client_scope() {
+      givenOnDemandScopes();
+
+      assertThat(scopeSentToFranceConnect("openid das-student-other", "das-student")).isEqualTo("openid given_name");
+      assertThat(scopeSentToFranceConnect(null, "das-student")).isEqualTo("openid given_name");
+    }
+
+    @Test
+    void should_send_default_scopes_only_when_the_triggering_client_scope_is_not_attached_to_the_client() {
+      givenOnDemandScopes();
+
+      assertThat(scopeSentToFranceConnect("openid das-student", "another-scope")).isEqualTo("openid given_name");
+    }
+
+    @Test
+    void should_send_default_scopes_only_when_on_demand_configuration_is_incomplete() {
+      givenOnDemandScopes();
+      config.getConfig().put("fc_on_demand_scopes", " ");
+      assertThat(scopeSentToFranceConnect("openid das-student", "das-student")).isEqualTo("openid given_name");
+
+      givenOnDemandScopes();
+      config.getConfig().remove("fc_on_demand_client_scope");
+      assertThat(scopeSentToFranceConnect("openid das-student", "das-student")).isEqualTo("openid given_name");
+    }
+
+    private void givenOnDemandScopes() {
+      config.setDefaultScope("openid given_name");
+      config.getConfig().put("fc_on_demand_client_scope", " das-student ");
+      config.getConfig().put("fc_on_demand_scopes", "given_name mesri_identite  mesri_admissions");
+    }
+
+    private String scopeSentToFranceConnect(String requestedScopes, String optionalClientScope) {
+      var request = givenAuthenticationRequest(session);
+      var authenticationSession = request.getAuthenticationSession();
+      authenticationSession.setClientNote("scope", requestedScopes);
+      when(authenticationSession.getClient().getClientScopes(false))
+          .thenReturn(Map.of(optionalClientScope, mock(ClientScopeModel.class)));
+
+      var authorizationUrl = provider.createAuthorizationUrl(request).build();
+      assertThat(authorizationUrl.getRawQuery()).containsOnlyOnce("scope=");
+      return URLDecoder.decode(
+          TestUtils.uriQueryStringToMap(authorizationUrl).get("scope"), StandardCharsets.UTF_8);
     }
   }
 

@@ -96,6 +96,17 @@ public final class FranceConnectIdentityProviderFactory
         .options(IdentitePivot.DEFAULT_CLAIMS)
         .defaultValue(String.join(Constants.CFG_DELIMITER, IdentitePivot.DEFAULT_CLAIMS))
         .add()
+        // On-demand scopes: requested from FranceConnect only when the client asks for them
+        .property().name(FranceConnectIdentityProviderConfig.ON_DEMAND_CLIENT_SCOPE_PROPERTY_NAME)
+        .label("Client scope déclencheur")
+        .helpText("Nom du client scope Keycloak qui déclenche les scopes à la demande. À rattacher en « Optional » aux seuls clients autorisés à les demander.")
+        .type(ProviderConfigProperty.STRING_TYPE)
+        .add()
+        .property().name(FranceConnectIdentityProviderConfig.ON_DEMAND_SCOPES_PROPERTY_NAME)
+        .label("Scopes à la demande")
+        .helpText("Scopes FranceConnect, séparés par des espaces, ajoutés aux scopes par défaut quand le client demande le client scope déclencheur.")
+        .type(ProviderConfigProperty.STRING_TYPE)
+        .add()
         .build();
   }
 }
