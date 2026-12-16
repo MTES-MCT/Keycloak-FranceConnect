@@ -19,7 +19,11 @@ import org.mockito.Mockito;
 import jakarta.ws.rs.core.HttpHeaders;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static fr.insee.keycloak.providers.franceconnect.FCFixture.*;
@@ -376,6 +380,41 @@ class FranceConnectIdentityProviderTest {
       assertThatThrownBy(() -> provider.getFederatedIdentity(tokenEndpointResponse))
           .isInstanceOf(IdentityBrokerException.class)
           .hasMessage("The returned eIDAS level is insufficient");
+    }
+
+    @Test
+    void should_not_log_tokens_when_the_response_is_rejected() {
+      var opaqueAccessToken = "2b3ea2e8-2d11-49a4-a369-5fb98d9d5315";
+      var idToken = givenAnECDSASignedJWTWithRegisteredKidInJWKS("unknownKid", EIDAS1_JWT, new PublicKeysStore());
+      var tokenEndpointResponse = generateTokenEndpointResponse(opaqueAccessToken, givenAnRSAOAEPJWE(rsaKey, idToken));
+
+      var logs = new ArrayList<String>();
+      var handler = new Handler() {
+        @Override
+        public void publish(LogRecord logRecord) {
+          logs.add(logRecord.getMessage());
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+      };
+      var rootLogger = Logger.getLogger("");
+      rootLogger.addHandler(handler);
+      try {
+        assertThatThrownBy(() -> provider.getFederatedIdentity(tokenEndpointResponse))
+            .isInstanceOf(IdentityBrokerException.class);
+      } finally {
+        rootLogger.removeHandler(handler);
+      }
+
+      assertThat(logs)
+          .anyMatch(message -> message.startsWith("Rejected the response of identity provider"))
+          .noneMatch(message -> message.contains(opaqueAccessToken) || message.contains(idToken));
     }
 
     @Test

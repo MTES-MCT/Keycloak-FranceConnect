@@ -104,7 +104,8 @@ public abstract class AbstractBaseIdentityProvider<T extends AbstractBaseProvide
 
   @Override
   protected boolean verify(JWSInput jws) {
-    logger.info("Validating: " + jws.getWireString());
+    // Never log the token: it holds the user's identity
+    logger.debugf("Validating a token with kid %s", jws.getHeader().getKeyId());
 
     var config = getConfig();
 
@@ -168,7 +169,8 @@ public abstract class AbstractBaseIdentityProvider<T extends AbstractBaseProvide
       return federatedIdentity;
 
     } catch (IdentityBrokerException ex) {
-      logger.error("Got response " + response);
+      // Never log the response: it holds the user's access token
+      logger.errorf("Rejected the response of identity provider %s", getConfig().getAlias());
       throw ex;
     }
   }
